@@ -352,3 +352,97 @@ export function downloadSampleCsv(): void {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+export interface ExportCsvOptions {
+  archivedAttendees?: Attendee[];
+  includeArchived?: boolean;
+  onlyArchived?: boolean;
+  filename?: string;
+}
+
+/**
+ * Generates UTF-8 BOM CSV content from attendees list so Excel and Google Sheets render Bengali text cleanly.
+ */
+export function generateAttendeesCsvContent(
+  attendees: Attendee[],
+  options: ExportCsvOptions = {}
+): string {
+  const { archivedAttendees = [], includeArchived = false, onlyArchived = false } = options;
+
+  const activeValid = attendees.filter((a) => (a.name || '').trim() !== '');
+  const archivedValid = archivedAttendees.filter((a) => (a.name || '').trim() !== '');
+
+  const includeStatusCols = onlyArchived || (includeArchived && archivedValid.length > 0);
+
+  const rowsSource = onlyArchived
+    ? archivedValid
+    : includeArchived
+    ? [...activeValid, ...archivedValid]
+    : activeValid;
+
+  const records = rowsSource.map((att) => {
+    const base: Record<string, string> = {
+      'নিবন্ধন নং': att.regNo || '',
+      'নাম': att.name || '',
+      'স্কুল': att.school || '',
+      'জেলা অবস্থান': att.district || '',
+      'অতিথি': att.guests || '১',
+      'মোবাইল নম্বর': att.phone || '',
+      'Image': att.photoUrl || '',
+    };
+    if (includeStatusCols) {
+      base['স্ট্যাটাস'] = att.isArchived ? 'আর্কাইভ' : 'সক্রিয়';
+      base['আর্কাইভের সময়'] = att.archivedAt || '';
+    }
+    return base;
+  });
+
+  const csvBody = Papa.unparse(records, {
+    quotes: true,
+    header: true,
+  });
+
+  return '\uFEFF' + csvBody;
+}
+
+/**
+ * Triggers browser download of attendees data as a UTF-8 CSV file.
+ * Returns the number of exported records.
+ */
+export function exportAttendeesToCsv(
+  attendees: Attendee[],
+  options: ExportCsvOptions = {}
+): number {
+  const activeValid = attendees.filter((a) => (a.name || '').trim() !== '');
+  const archivedValid = (options.archivedAttendees || []).filter((a) => (a.name || '').trim() !== '');
+
+  const count = options.onlyArchived
+    ? archivedValid.length
+    : options.includeArchived
+    ? activeValid.length + archivedValid.length
+    : activeValid.length;
+
+  if (count === 0) {
+    return 0;
+  }
+
+  const content = generateAttendeesCsvContent(attendees, options);
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const defaultName = options.onlyArchived
+    ? `somaborton_archived_members_${dateStamp}.csv`
+    : options.includeArchived && archivedValid.length > 0
+    ? `somaborton_all_members_${dateStamp}.csv`
+    : `somaborton_members_${dateStamp}.csv`;
+
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = options.filename || defaultName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  return count;
+}

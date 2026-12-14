@@ -24,6 +24,7 @@ import { AttendeeTable } from './components/AttendeeTable';
 import { CsvUploaderModal } from './components/CsvUploaderModal';
 import { PublicRegistrationForm } from './components/PublicRegistrationForm';
 import { exportA4PagesToPdf, exportSingleCardImage } from './utils/pdfExport';
+import { exportAttendeesToCsv } from './utils/csvHelper';
 import { preloadTemplateImage } from './utils/cardCanvasRenderer';
 import { toBengaliNumber, getNextRegNo, formatRegNo, toEnglishNumber } from './utils/bengaliNumerals';
 
@@ -973,6 +974,25 @@ export default function App() {
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>CSV আপলোড</span>
+            </button>
+
+            <button
+              onClick={() => {
+                const count = exportAttendeesToCsv(attendees, {
+                  archivedAttendees,
+                  includeArchived: true,
+                });
+                if (count === 0) {
+                  alert('ডাউনলোড করার মতো কোনো সদস্যের তথ্য পাওয়া যায়নি।');
+                }
+              }}
+              disabled={validSavedAttendees.length === 0 && archivedAttendees.length === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 bg-sky-700 hover:bg-sky-600 disabled:opacity-50 text-white text-xs sm:text-sm font-semibold rounded-xl transition shadow-sm"
+              title="সকল নিবন্ধিত ও আর্কাইভ সদস্যের তথ্য CSV ফরম্যাটে ডাউনলোড করুন"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">CSV ডাউনলোড</span>
+              <span className="sm:hidden">CSV</span>
             </button>
 
             <button

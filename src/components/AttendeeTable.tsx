@@ -22,9 +22,11 @@ import {
   Users,
   Clock,
   AlertTriangle,
+  Download,
 } from 'lucide-react';
 import { Attendee, EventConfig, DEFAULT_EVENT_CONFIG } from '../types';
 import { getNextRegNo, formatRegNo, toBengaliNumber, toEnglishNumber } from '../utils/bengaliNumerals';
+import { exportAttendeesToCsv } from '../utils/csvHelper';
 import { EditAttendeeModal } from './EditAttendeeModal';
 import { PrintAttendeeModal } from './PrintAttendeeModal';
 
@@ -353,6 +355,27 @@ export const AttendeeTable: React.FC<AttendeeTableProps> = ({
                 </button>
               )}
 
+              <button
+                type="button"
+                onClick={() => {
+                  const count = exportAttendeesToCsv(attendees, {
+                    archivedAttendees,
+                    includeArchived: true,
+                  });
+                  if (count > 0) {
+                    showFeedback(`মোট ${toBengaliNumber(count)} জন সদস্যের তথ্য CSV ফরম্যাটে ডাউনলোড হয়েছে।`);
+                  } else {
+                    showFeedback('ডাউনলোড করার মতো কোনো সদস্যের তথ্য নেই।');
+                  }
+                }}
+                disabled={savedAttendees.length === 0 && (archivedAttendees?.length || 0) === 0}
+                title="সকল সদস্যের তথ্য CSV ফাইল হিসেবে ডাউনলোড করুন"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-950/80 hover:bg-sky-900 disabled:opacity-50 border border-sky-700/60 text-sky-300 hover:text-white rounded-lg text-xs font-semibold transition shadow-sm cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>CSV ডাউনলোড</span>
+              </button>
+
               {onBulkPrint && (
                 <button
                   type="button"
@@ -384,6 +407,24 @@ export const AttendeeTable: React.FC<AttendeeTableProps> = ({
             <>
               {(archivedAttendees?.length || 0) > 0 && (
                 <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const count = exportAttendeesToCsv(attendees, {
+                        archivedAttendees,
+                        onlyArchived: true,
+                      });
+                      if (count > 0) {
+                        showFeedback(`আর্কাইভের ${toBengaliNumber(count)} জন সদস্যের তথ্য CSV ফরম্যাটে ডাউনলোড হয়েছে।`);
+                      }
+                    }}
+                    title="আর্কাইভের সকল সদস্যের তথ্য CSV ফাইল হিসেবে ডাউনলোড করুন"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-sky-950/80 hover:bg-sky-900 border border-sky-700/60 text-sky-300 hover:text-white rounded-lg text-xs font-semibold transition shadow-sm cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>আর্কাইভ CSV</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={handleRestoreAllClick}
