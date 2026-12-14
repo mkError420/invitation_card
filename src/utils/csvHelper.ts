@@ -388,7 +388,6 @@ export function generateAttendeesCsvContent(
       'জেলা অবস্থান': att.district || '',
       'অতিথি': att.guests || '১',
       'মোবাইল নম্বর': att.phone || '',
-      'Image': att.photoUrl || '',
     };
     if (includeStatusCols) {
       base['স্ট্যাটাস'] = att.isArchived ? 'আর্কাইভ' : 'সক্রিয়';
